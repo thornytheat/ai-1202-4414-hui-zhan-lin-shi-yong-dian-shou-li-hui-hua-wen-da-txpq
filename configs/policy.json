@@ -17,8 +17,17 @@
   "half_life": 75,
   "event_horizon": 1800,
   "actions": [
-    "acknowledge"
+    "acknowledge",
+    "confirm",
+    "endorse",
+    "approve",
+    "recognize",
+    "withdraw",
+    "revoke",
+    "retract",
+    "cancel"
   ],
+  "confirmation_ranking": true,
   "shared_history": false,
   "citations": true,
   "collective_amount": false,

@@ -2,9 +2,11 @@ from dataclasses import replace
 from time import time
 
 from .storage import PowerLedger, Problem, as_object, fingerprint, key, number, whole
+from .confirmation import build_confirmation_report
 from .power_glossary.service import PowerGlossaryRewriter
 from .service_circulars.service import ServiceCircularsCatalog
-from .exhibitor_access.contracts import ExhibitorAccessDemand
+from .exhibitor_access.contracts import ExhibitorAccessDemand, ExhibitorAccessGate
+from .exhibitor_access.eligibility import diagnose_entry
 from .exhibitor_access.service import ExhibitorAccessRestrictions
 from .document_lookup.service import DocumentLookupFinder
 from .circular_age.service import CircularAgeObservations, freshness, selection_counts
@@ -55,7 +57,7 @@ class PowerDesk:
     def _request(self, application_quote_form, now):
         manual_data = as_object(application_quote_form, 'query')
         demand_band_permitted = {'text', 'scope', 'request_id', 'subject', 'at', 'amount', 'limit', 'district', 'category',
-                   'load_kw', 'from_request', 'experiment'}
+                   'load_kw', 'from_request', 'experiment', 'booth'}
         unknown = sorted(manual_data.keys() - demand_band_permitted)
         if unknown:
             raise Problem('unrecognized_query_field', ', '.join(unknown))
@@ -65,6 +67,8 @@ class PowerDesk:
         electricity_result['text'] = key(manual_data.get('text'), 'text', 420)
         electricity_result['limit'] = whole(manual_data.get('limit', 4), 'limit', 1, self.settings['display_limit'])
         electricity_result['amount'] = whole(manual_data.get('amount', 1), 'amount', 1, self.settings['max_request'])
+        if 'booth' in manual_data:
+            electricity_result['booth'] = key(manual_data['booth'], 'booth')
         if 'load_kw' in manual_data:
             electricity_result['load_kw'] = number(manual_data['load_kw'], 'load_kw')
         if 'at' in manual_data:
@@ -113,16 +117,34 @@ class PowerDesk:
         names = {circular_candidate.section_ref for circular_candidate in circular_hits.matches}
         matched_entries = tuple(circular for circular in guarded.accepted if circular.section_ref in names)
         ancestry['observations'], review_span_signals = self.features.at(manual_transaction, matched_entries, at)
-        wiring_current = self.receipts.history(manual_transaction, scheduler, exhibitor_request['subject'], at)
+        confirmation_events = self.receipts.confirmation_history(
+            manual_transaction, scheduler, exhibitor_request['subject'], at, exhibitor_request.get('booth'))
         control = self.experiments.assignment(manual_transaction, exhibitor_request, exhibitor_request_demand, at, now) if self.experiments is not None else None
-        application_quote_selection = self.decider.choose(matched_entries, circular_hits.matches, review_span_signals, words, exhibitor_request_demand, exhibitor_request, at, wiring_current, control)
+        application_quote_selection = self.decider.choose(matched_entries, circular_hits.matches, review_span_signals, words, exhibitor_request_demand, exhibitor_request, at, confirmation_events, control)
         if self.experiments is not None and application_quote_selection.lines:
             ancestry['experiments'] = live['experiments']
             self.experiments.log_display(manual_transaction, control, application_quote_selection.details['routing'], now)
         application_quote_selection.details['signal_summary'] = selection_counts(review_span_signals)
         application_quote_selection.details['signal_freshness'] = freshness(review_span_signals,self.settings['feature_ttl'])
+        application_quote_selection.details['confirmation'] = self._confirmation_report(
+            manual_transaction, at, confirmation_events, application_quote_selection, guarded, words, exhibitor_request_demand)
         binding = ReferenceTicketBinding(ancestry, live, circular_hits.context_key)
         return self.receipts.write(manual_transaction, scheduler, exhibitor_request, digest, words, circular_hits, guarded, application_quote_selection, binding)
+
+    def _confirmation_report(self, manual_transaction, at, events, selection, guarded, words, demand):
+        restrictions = manual_transaction.edition('restrictions', at=at)
+        gates = tuple(ExhibitorAccessGate(**rule) for rule in restrictions.value or ())
+        _marker, catalog_entries = self.catalog.at(manual_transaction, at)
+        catalog_by_ref = {entry.section_ref: entry for entry in catalog_entries}
+        accepted_refs = {entry.section_ref for entry in guarded.accepted}
+
+        def diagnose(item_id):
+            entry = catalog_by_ref.get(item_id)
+            if entry is None:
+                return 'clause_not_currently_published'
+            return diagnose_entry(entry, gates, words, demand, at, self.settings)
+
+        return build_confirmation_report(events, selection.lines, catalog_by_ref, accepted_refs, diagnose, demand)
 
     def receipt(self, scheduler, request_id):
         with self.ledger.transaction() as manual_transaction:

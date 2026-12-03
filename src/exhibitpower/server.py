@@ -41,7 +41,7 @@ class Service(ThreadingHTTPServer):
 
     def routes(self):
         base = ['GET /healthz', 'GET /routes', f'POST {ROOT_ROUTE}', f'GET {ROOT_ROUTE}/receipt?request_id=…',
-                f'POST {ROOT_ROUTE}/feedback', 'GET /api/admin/editions']
+                f'POST {ROOT_ROUTE}/feedback', f'POST {ROOT_ROUTE}/confirmation', 'GET /api/admin/editions']
         return base + [f'POST /api/admin/{name}' for name in self.desk.commands]
 
 
@@ -110,7 +110,8 @@ class JSONHandler(BaseHTTPRequestHandler):
                     ('GET', '/routes'): lambda: {'routes': self.server.routes()},
                     ('POST', ROOT_ROUTE): lambda: desk.search(self.payload(),reader()),
                     ('GET', ROOT_ROUTE+'/receipt'):lookup,
-                    ('POST', ROOT_ROUTE+'/feedback'):lambda: desk.feedback(reader(),self.payload())}
+                    ('POST', ROOT_ROUTE+'/feedback'):lambda: desk.feedback(reader(),self.payload()),
+                    ('POST', ROOT_ROUTE+'/confirmation'):lambda: desk.feedback(reader(),self.payload())}
         handler = handlers.get((self.command,path.path))
         if handler is not None:
             return handler()

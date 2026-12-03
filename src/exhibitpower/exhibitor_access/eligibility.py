@@ -65,3 +65,21 @@ def domain_reason(circular, exhibitor_request_demand, settings):
     if exhibitor_request_demand.recognised_load_kw is not None and circular.recognised_load_kw < exhibitor_request_demand.recognised_load_kw:
         return 'load_band_mismatch'
     return None
+
+
+def diagnose_entry(circular, gates, exhibitor_request_terms, exhibitor_request_demand, at, settings):
+    """与 :func:`prefilter` 同一条准入链，返回单条文未准入的原因码；通过则 None。
+
+    供确认线索复核“旧确认在现行版本下还适不适用”，保证排序线索不会绕过
+    窗口、权限、地区类别与功率带约束。
+    """
+    permissions, suspensions = active_policy(gates, at, exhibitor_request_demand.actor)
+    if permissions.isdisjoint(circular.exhibit_permissions):
+        return 'audience_denied'
+    hold = blocked(circular, suspensions)
+    if hold:
+        return hold
+    denial = structural_reason(circular, exhibitor_request_demand, exhibitor_request_terms, at)
+    if denial is not None:
+        return denial
+    return domain_reason(circular, exhibitor_request_demand, settings)

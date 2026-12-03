@@ -10,6 +10,7 @@ class ReferenceTicketAction:
     kind: str
     item_id: str
     note: str | None
+    target_action_id: str | None = None
 
     @classmethod
     def read(cls, application_quote_payload):
@@ -17,8 +18,10 @@ class ReferenceTicketAction:
         description = key(manual_row['note'], 'note', 400) if manual_row.get('note') else None
         kind = key(manual_row.get('kind'), 'kind')
         item = manual_row.get('item_id')
+        target = manual_row.get('target_action_id') or manual_row.get('confirmation_id') or manual_row.get('confirm_action_id')
+        target_id = key(target, 'target_action_id') if target is not None and str(target).strip() else None
         return cls(key(manual_row.get('action_id'), 'action_id'), key(manual_row.get('request_id'), 'request_id'),
-                   kind, key(item, 'item_id') if item is not None else '', description)
+                   kind, key(item, 'item_id') if item is not None else '', description, target_id)
 
 
 @dataclass(frozen=True)

@@ -27,6 +27,17 @@ python3 -m exhibitpower serve --seed
 
 `--input` 可以读取由 `working_register.json` 的 `query` 对象另存的请求。`load` 接收登记、签发、恢复、词典、限制和观测 JSON。
 
+受理员确认条文会成为同一展位（请求可选 `booth`，缺省按 `subject` 归并）后续答复的排序线索：
+
+```sh
+cat > /tmp/confirm.json <<'JSON'
+{"request_id":"local-example","action_id":"confirm-west-1","item_id":"power-west","kind":"confirm"}
+JSON
+python3 -m exhibitpower feedback /tmp/confirm.json --actor reader
+```
+
+`kind` 用 `confirm` 确认、`withdraw` 撤回（同一 `action_id` 可安全重试）。线索在每次查询时按现行目录、窗口、地区/类别、限制和适用功率复核；换版后条件已变或功率带缩窄的查询不再沿用，答复 `details.confirmation` 给出每条旧确认的 `applied`/`not_applied` 原因，旧回执回读仍复现签发时的排序依据。回归见 `tests/test_operator_confirmations.py`（TRAP-55～59）。
+
 ## Compose
 
 ```sh

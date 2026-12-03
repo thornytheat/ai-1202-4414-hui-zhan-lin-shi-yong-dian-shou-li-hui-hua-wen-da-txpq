@@ -3,6 +3,7 @@ from dataclasses import replace
 from itertools import groupby
 from math import log1p
 
+from ..confirmation import build_selection_basis, clue_primary_flag, resolve_confirmations
 from .contracts import ParagraphAnswerDecision, ParagraphAnswerLine
 
 
@@ -89,13 +90,20 @@ def decide(circular_candidates, view, settings):
     desired = set(view.query.terms)
     prior = set(view.query.context_terms) - desired
     circular_candidates = [item for item in circular_candidates if item.match.coverage >= settings['minimum_support']]
+    # 受理员确认线索按展位/业务作用域随事件流传入；撤回折叠后只剩仍生效的线索。
+    if settings.get('confirmation_ranking', True):
+        active_clues, _dispositions = resolve_confirmations(getattr(view, 'events', ()))
+    else:
+        active_clues, _dispositions = {}, ()
     sources = []
     for item in circular_candidates:
         quote = evidence(item.entry, desired | prior if view.query.continuation else desired, prior)
         if quote is None or -quote[0] < settings['excerpt_support']:
             continue
         sources.append((*quote[:2], freshness_rank(item), item.section_ref, quote[2:], item))
-    sources.sort(key=lambda option: option[:4])
+    # 第一排序键是确认线索：同展位已确认的条文排到无确认线索的答复之前；
+    # 同组内仍沿用既有的证据、时效与标识稳定次序。
+    sources.sort(key=lambda option: (clue_primary_flag(option[-1].section_ref, active_clues), *option[:4]))
     seen = set()
     excerpts = []
     application_quote_issued = []
@@ -103,14 +111,18 @@ def decide(circular_candidates, view, settings):
         normalized = tuple(token_values(text))
         if normalized in seen:
             continue
-        application_quote_issued.append(ParagraphAnswerLine(item, 1, citation_reason))
+        clue = active_clues.get(item.section_ref)
+        application_quote_issued.append(ParagraphAnswerLine(item, 1, citation_reason, clue))
         seen.add(normalized)
         excerpts.append({'identifier': item.section_ref, 'start': left, 'end': right, 'quote': text})
         if len(application_quote_issued) == view.limit:
             break
     if not application_quote_issued:
         return ParagraphAnswerDecision(status='no_supported_answer', reasons={'insufficient_evidence': 1})
-    return ParagraphAnswerDecision(tuple(application_quote_issued), 'cited', details={'citations': excerpts, 'continued': view.query.continuation})
+    basis = build_selection_basis(getattr(view, 'events', ()), tuple(application_quote_issued))
+    return ParagraphAnswerDecision(tuple(application_quote_issued), 'cited',
+                                   details={'citations': excerpts, 'continued': view.query.continuation,
+                                            'confirmation_basis': basis})
 
 
 def explain(plan, circular_candidates, view):
