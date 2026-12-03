@@ -1,0 +1,242 @@
+{
+  "catalog": {
+    "draft": "late-feed",
+    "expected_generation": 1,
+    "changes": [
+      {
+        "operation": "upsert",
+        "sequence": 2,
+        "identifier": "power-new",
+        "title": "临电开户展务签认",
+        "detail": "临电开户签认须保留展务专员盖章和放电计划。",
+        "source": "登记点5",
+        "district": "南区",
+        "category": "用电等级乙",
+        "partner": "compatible-primer",
+        "tags": [
+          "临电开户",
+          "展馆服务"
+        ],
+        "audience": [
+          "public"
+        ],
+        "opens": 1780000048,
+        "closes": 2051193840,
+        "capacity": 8,
+        "load_kw": 10.0,
+        "fallback": 44,
+        "quality": 0.95,
+        "flags": []
+      },
+      {
+        "identifier": "power-training",
+        "operation": "withdraw",
+        "sequence": 2
+      },
+      {
+        "operation": "upsert",
+        "sequence": 0,
+        "identifier": "power-west",
+        "title": "临电开户押金材料",
+        "detail": "临电开户押金单以场馆受理登记为凭。 功率超额需重开申请。",
+        "source": "登记点3",
+        "district": "北区",
+        "category": "用电等级甲",
+        "partner": "specialty-layer",
+        "tags": [
+          "临电开户",
+          "展馆服务"
+        ],
+        "audience": [
+          "public"
+        ],
+        "opens": 1780000024,
+        "closes": 2051193720,
+        "capacity": 5,
+        "load_kw": 10.0,
+        "fallback": 44,
+        "quality": 0.76,
+        "flags": []
+      },
+      {
+        "operation": "upsert",
+        "sequence": 2,
+        "identifier": "power-west",
+        "title": "临电开户押金材料",
+        "detail": "临电开户押金单以场馆受理登记为凭。 功率超额需重开申请。",
+        "source": "登记点3",
+        "district": "北区",
+        "category": "用电等级甲",
+        "partner": "specialty-layer",
+        "tags": [
+          "临电开户",
+          "展馆服务"
+        ],
+        "audience": [
+          "public"
+        ],
+        "opens": 1780000024,
+        "closes": 2051193720,
+        "capacity": 8,
+        "load_kw": 10.0,
+        "fallback": 44,
+        "quality": 0.76,
+        "flags": []
+      },
+      {
+        "operation": "upsert",
+        "sequence": 2,
+        "identifier": "power-west",
+        "title": "临电开户押金材料",
+        "detail": "临电开户押金单以场馆受理登记为凭。 功率超额需重开申请。",
+        "source": "登记点3",
+        "district": "北区",
+        "category": "用电等级甲",
+        "partner": "specialty-layer",
+        "tags": [
+          "临电开户",
+          "展馆服务"
+        ],
+        "audience": [
+          "public"
+        ],
+        "opens": 1780000024,
+        "closes": 2051193720,
+        "capacity": 9,
+        "load_kw": 10.0,
+        "fallback": 44,
+        "quality": 0.76,
+        "flags": []
+      },
+      {
+        "operation": "upsert",
+        "sequence": 2,
+        "identifier": "power-empty",
+        "title": "临电开户服务处内规",
+        "detail": "临电开户由受理员复核回路隔离和配电柜编号。 附录仅供临电组比对。",
+        "source": "登记点2",
+        "district": "中区",
+        "category": "用电等级乙",
+        "partner": "compatible-primer",
+        "tags": [
+          "临电开户",
+          "展馆服务"
+        ],
+        "audience": [
+          "route_staff"
+        ],
+        "opens": 1780000012,
+        "closes": 1780000000,
+        "capacity": 7,
+        "load_kw": 10.0,
+        "fallback": 44,
+        "quality": 0.83,
+        "flags": []
+      }
+    ]
+  },
+  "publication": {
+    "draft": "late-feed",
+    "effective_at": 1780000600
+  },
+  "lexicon": {
+    "expected_generation": 1,
+    "effective_at": 1780000600,
+    "entries": [
+      {
+        "source": "加电申请",
+        "target": "",
+        "priority": 40
+      },
+      {
+        "source": "加电申请",
+        "target": "临电开户",
+        "priority": 23
+      },
+      {
+        "source": "展馆服务",
+        "target": "临电开户",
+        "priority": 12
+      }
+    ]
+  },
+  "policy": {
+    "expected_generation": 1,
+    "effective_at": 1780000600,
+    "rules": [
+      {
+        "kind": "suspend",
+        "selector": "identifier",
+        "subject": "power-north",
+        "opens": 1780000600,
+        "closes": 2051193600,
+        "reason": "power_notice_revoked"
+      }
+    ]
+  },
+  "observations": {
+    "expected_generation": 1,
+    "effective_at": 1780000600,
+    "rows": [
+      {
+        "identifier": "power-new",
+        "field": "verified_minutes",
+        "sampled": 1780000590,
+        "received": 1780000615,
+        "schema": 2,
+        "unit": "min",
+        "value": 9,
+        "origin": "registered"
+      },
+      {
+        "identifier": "power-central",
+        "field": "verified_minutes",
+        "sampled": 1780000598,
+        "received": 1780000623,
+        "schema": 4,
+        "unit": "s",
+        "value": 0,
+        "origin": "registered"
+      },
+      {
+        "identifier": "power-west",
+        "field": "verified_minutes",
+        "sampled": 1780000900,
+        "received": 1780000925,
+        "schema": 2,
+        "unit": "min",
+        "value": 0,
+        "origin": "registered"
+      },
+      {
+        "identifier": "power-west",
+        "field": "verified_minutes",
+        "sampled": 1780000612,
+        "received": 1780000608,
+        "schema": 2,
+        "unit": "min",
+        "value": 20,
+        "origin": "registered"
+      },
+      {
+        "identifier": "power-west",
+        "field": "unmapped_metric",
+        "sampled": 1780000240,
+        "received": 1780000265,
+        "schema": 2,
+        "unit": "min",
+        "value": 1,
+        "origin": "registered"
+      }
+    ]
+  },
+  "query": {
+    "request_id": "after-feed",
+    "subject": "sample-reader",
+    "text": "加电申请",
+    "at": 1780000680,
+    "amount": 1,
+    "load_kw": 10.0,
+    "limit": 4
+  }
+}
